@@ -26,9 +26,9 @@ import { POLYMER_ORACLE, getCoin } from "../../src/lib/config";
 import { axelarActionBlocker, orderValidationDeps } from "../../src/lib/libraries/coreDeps";
 import { AXELAR_NETWORKS } from "../../src/lib/axelarNetworks";
 
-const BASE_AXELAR_ORACLE = "0xb7eA767b54aF5Dd8AD12Df648A399F9075D93FeE" as const;
+const BASE_AXELAR_ORACLE = "0x23b8a6D877543b54A911bC1EA056B0dF71f760C7" as const;
 const STELLAR_AXELAR_ORACLE =
-  "0x2a9746edd91c73f4c63b95ef626f0d0ad40ac6901dba0686f4a5fed64c359048" as const;
+  "0x46d0311fe9fefb38ee6b04d4748f231e0d95c56dfecaa3903be11ea42baf99ac" as const;
 
 describe("orderValidationDeps Axelar routes", () => {
   const baseToStellar = (oracle: `0x${string}`) =>

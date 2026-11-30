@@ -6,7 +6,6 @@ export {
   findAxelarCorridor,
   stellarSettlers,
   type AxelarCorridor,
-  type AxelarGeneration,
   type AxelarNetwork
 } from "./axelarNetworks";
 

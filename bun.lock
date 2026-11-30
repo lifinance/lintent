@@ -9,7 +9,7 @@
         "@coinbase/wallet-sdk": "^4.3.6",
         "@coral-xyz/anchor": "^0.31",
         "@electric-sql/pglite": "^0.3.15",
-        "@lifi/intent": "git+https://github.com/lifinance/intent.ts.git#352216efb365c620a1a9dd49cb72116b8faf5b61",
+        "@lifi/intent": "git+https://github.com/lifinance/intent.ts.git#4da799d51eeed7257b3e02a7446fa6aca582f61a",
         "@metamask/sdk": "^0.34.0",
         "@safe-global/safe-apps-provider": "~0.18.6",
         "@safe-global/safe-apps-sdk": "^9.1.0",
@@ -243,7 +243,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.29", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-uw6guiW/gcAGPDhLmd77/6lW8QLeiV5RUTsAX46Db6oLhGaVj4lhnPwb184s1bkc8kdVg/+h988dro8GRDpmYQ=="],
 
-    "@lifi/intent": ["@lifi/intent@github:lifinance/intent.ts#352216e", { "dependencies": { "@noble/curves": "^1.9.1", "@scure/base": "^2.2.0", "borsh": "^2.0.0", "ky": "^1.12.0", "viem": "~2.45.1" } }, "lifinance-intent.ts-352216e", "sha512-hFJFuuxLaA/xowHhBa6M6DMqCkwllvKOnelThQuZnjwZw1K+y6Fc4IG0mWvAgmzZtp/rWedyjaagiFTLEz81AQ=="],
+    "@lifi/intent": ["@lifi/intent@github:lifinance/intent.ts#4da799d", { "dependencies": { "@noble/curves": "^1.9.1", "@scure/base": "^2.2.0", "borsh": "^2.0.0", "ky": "^1.12.0", "viem": "~2.45.1" }, "hasInstallScript": true }, "lifinance-intent.ts-4da799d", "sha512-za0jcns+ZNc/H4YFb4NgL+vIzHBWae1EDTI28l5fY5ERpXo0FR1y8phiWOeP0v8FYFE0wagAeUQJRDYMz/30EQ=="],
 
     "@lit-labs/ssr-dom-shim": ["@lit-labs/ssr-dom-shim@1.5.1", "", {}, "sha512-Aou5UdlSpr5whQe8AA/bZG0jMj96CoJIWbGfZ91qieWu5AWUMKw8VR/pAkQkJYvBNhmCcWnZlyyk5oze8JIqYA=="],
 

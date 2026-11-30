@@ -53,7 +53,7 @@
     "@coinbase/wallet-sdk": "^4.3.6",
     "@coral-xyz/anchor": "^0.31",
     "@electric-sql/pglite": "^0.3.15",
-    "@lifi/intent": "git+https://github.com/lifinance/intent.ts.git#352216efb365c620a1a9dd49cb72116b8faf5b61",
+    "@lifi/intent": "git+https://github.com/lifinance/intent.ts.git#4da799d51eeed7257b3e02a7446fa6aca582f61a",
     "@metamask/sdk": "^0.34.0",
     "@safe-global/safe-apps-provider": "~0.18.6",
     "@safe-global/safe-apps-sdk": "^9.1.0",

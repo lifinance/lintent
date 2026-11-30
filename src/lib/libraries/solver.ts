@@ -13,7 +13,6 @@ import {
   encodeFunctionData,
   hashStruct,
   hexToBytes,
-  keccak256,
   maxUint256,
   padHex,
   parseEventLogs,
@@ -29,7 +28,7 @@ import {
   TRON_LEGACY_POLYMER_ORACLES
 } from "@lifi/intent";
 import { postJson } from "$lib/utils/http";
-import { AXELAR_ORACLE_ABI, LEGACY_AXELAR_ORACLE_ABI } from "$lib/abi/axelaroracle";
+import { AXELAR_ORACLE_ABI } from "$lib/abi/axelaroracle";
 import { POLYMER_ORACLE_ABI } from "$lib/abi/polymeroracle";
 import { COIN_FILLER_ABI } from "$lib/abi/outputsettler";
 import { ERC20_ABI } from "$lib/abi/erc20";
@@ -403,47 +402,25 @@ export class Solver {
           const anchor = await client.getBlock({ blockTag: "safe" });
           const name = route.destinationName;
           const destinationChainId = route.destinationChainId;
-          let aligned: boolean;
-          if (route.generation === "legacy") {
-            const [forward, reverse] = await Promise.all([
-              client.readContract({
-                address: outputOracle,
-                abi: LEGACY_AXELAR_ORACLE_ABI,
-                functionName: "route",
-                args: [name],
-                blockNumber: anchor.number
-              }),
-              client.readContract({
-                address: outputOracle,
-                abi: LEGACY_AXELAR_ORACLE_ABI,
-                functionName: "reverseChainIdMap",
-                args: [destinationChainId],
-                blockNumber: anchor.number
-              })
-            ]);
-            aligned =
-              forward.chainId === destinationChainId && reverse === keccak256(stringToHex(name));
-          } else {
-            const key = BigInt(padHex(stringToHex(name), { size: 32, dir: "right" }));
-            const [forward, reverse] = await Promise.all([
-              client.readContract({
-                address: outputOracle,
-                abi: AXELAR_ORACLE_ABI,
-                functionName: "chainIdMap",
-                args: [key],
-                blockNumber: anchor.number
-              }),
-              client.readContract({
-                address: outputOracle,
-                abi: AXELAR_ORACLE_ABI,
-                functionName: "reverseChainIdMap",
-                args: [destinationChainId],
-                blockNumber: anchor.number
-              })
-            ]);
-            aligned = forward === destinationChainId && reverse === key;
-          }
-          if (!aligned) throw new Error("Axelar forward/reverse chain map mismatch");
+          const key = BigInt(padHex(stringToHex(name), { size: 32, dir: "right" }));
+          const [forward, reverse] = await Promise.all([
+            client.readContract({
+              address: outputOracle,
+              abi: AXELAR_ORACLE_ABI,
+              functionName: "chainIdMap",
+              args: [key],
+              blockNumber: anchor.number
+            }),
+            client.readContract({
+              address: outputOracle,
+              abi: AXELAR_ORACLE_ABI,
+              functionName: "reverseChainIdMap",
+              args: [destinationChainId],
+              blockNumber: anchor.number
+            })
+          ]);
+          if (forward !== destinationChainId || reverse !== key)
+            throw new Error("Axelar forward/reverse chain map mismatch");
           const submitTxHash = await walletClient.sendTransaction({
             chain: getChain(output.chainId),
             account: account(),

@@ -121,7 +121,7 @@ describe("intentList timing and formatting", () => {
         originChainId: STELLAR_MAINNET_CHAIN_ID,
         expires: Math.floor(Date.now() / 1000) + 3600,
         fillDeadline: Math.floor(Date.now() / 1000) + 3600,
-        inputOracle: "0x46d0311fe9fefb38ee6b04d4748f231e0d95c56dfecaa3903be11ea42baf99ac",
+        inputOracle: "0xe4de0ab39a36295441b71913b5ed3c58cea18721a46b820d7b2ec064656b9a03",
         inputs: [[xlm, 10_000_000n]],
         outputs: [
           {

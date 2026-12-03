@@ -32,7 +32,7 @@ import { AXELAR_NETWORKS } from "../../src/lib/axelarNetworks";
 
 const BASE_AXELAR_ORACLE = "0x23b8a6D877543b54A911bC1EA056B0dF71f760C7" as const;
 const STELLAR_AXELAR_ORACLE =
-  "0x46d0311fe9fefb38ee6b04d4748f231e0d95c56dfecaa3903be11ea42baf99ac" as const;
+  "0xe4de0ab39a36295441b71913b5ed3c58cea18721a46b820d7b2ec064656b9a03" as const;
 
 describe("orderValidationDeps Axelar routes", () => {
   const baseToStellar = (oracle: `0x${string}`) =>

@@ -1,7 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { STELLAR_MAINNET_CHAIN_ID } from "@lifi/intent";
 import { bytesToHex } from "viem";
-import { base, baseSepolia } from "viem/chains";
+import { base } from "viem/chains";
 
 export const STELLAR_TESTNET_ID = 1201081091099711;
 
@@ -27,7 +27,7 @@ export type AxelarNetwork = {
 };
 
 // Public deployment records, matching order-service `/api/v1/contracts` per network.
-// Stellar: intent-soroban `4dccf82`, deployed 2026-11-30. EVM: lifi-oif `c8454cb`.
+// Mainnet Stellar: intent-soroban `4dccf82`, deployed 2026-11-30. EVM: lifi-oif `c8454cb`.
 // A corridor is listed only when the Stellar oracle maps the EVM chain's Axelar name.
 export const AXELAR_NETWORKS: { mainnet: AxelarNetwork; testnet: AxelarNetwork } = {
   mainnet: {
@@ -56,18 +56,14 @@ export const AXELAR_NETWORKS: { mainnet: AxelarNetwork; testnet: AxelarNetwork }
     stellar: {
       chainId: STELLAR_TESTNET_ID,
       axelarName: "stellar-2026-q1-2",
-      oracle: "CC5EB2MBCSMH3ALGDQYOGBB2DMCAGXYAOZRPFGIRT44APGQRAEBEVGBH",
+      oracle: "CC7DG7L35SLE7MALNEG6QJAKG6GJNCQIIGVBA63HQ26XHEBRKBHO246J",
       inputEscrow: "CBA4VPFFOASNKUN4EXC2YLSIWCWUATLDVGVCSZP4ZLDTANGFE6KWXYV5",
       outputSettler: "CBH65VCEEAXLR2APAIMZVTWMGCHQ6N2ZIASI7NYQO4MIOPY4BWJR3TV5",
       usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
     },
-    evm: {
-      [baseSepolia.id]: {
-        axelarName: "base-sepolia",
-        oracle: "0x7bec62dd796b39ac36bbdc8a8470a77cae5c8716",
-        usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
-      }
-    }
+    // No testnet corridor: these testnet contracts predate the 2026-11-30 interface this app
+    // now speaks. It returns once testnet runs the 2026-11-30 contracts.
+    evm: {}
   }
 };
 const networks = [AXELAR_NETWORKS.mainnet, AXELAR_NETWORKS.testnet];

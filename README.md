@@ -9,14 +9,16 @@ The app handles both sides of an intent: the user (intent issuer) and the solver
 Only direct USDC escrow intents are supported, on these Axelar corridors:
 
 - **Mainnet**: Stellar `1201081091099710` ↔ Base `8453`.
-- **Testnet**: Stellar `1201081091099711` ↔ Base Sepolia `84532`.
+- **Testnet**: none for now. The Stellar testnet contracts predate the
+  2026-11-30 interface; the corridor returns once testnet is redeployed.
 
 The deployments are public records, matching the order service's
 `/api/v1/contracts`, and live in one static table per network
 (`AXELAR_NETWORKS` in `src/lib/axelarNetworks.ts`): oracles,
 Axelar chain names, Stellar input escrow/output settler, USDC (7 decimals on
 Stellar, 6 on EVM), Axelarscan estimator and order API. There is no
-environment flag. Pick **Mainnet** or **Testnet** in Asset Management, then a
+environment flag. Pick **Mainnet** in Asset Management (Stellar routes are
+mainnet-only for now), then a
 directional button in Intent Issuance. **Explore without connecting** permits
 route/quote-state inspection and historical order reads; it does not create a
 wallet or authorize transactions. Freighter must use the selected network's
@@ -56,7 +58,8 @@ manually finalise. This does not add native REST/WS ingestion or firm-quote
 attribution to Catamaran.
 
 A corridor is listed only when the Stellar oracle maps the EVM chain's Axelar
-name. The Stellar contracts are intent-soroban `4dccf82`, deployed 2026-11-30;
+name. The mainnet Stellar contracts are intent-soroban `4dccf82`, deployed 2026-11-30
+(the AxelarOracle redeployed 2026-12-03);
 the EVM oracles are lifi-oif `c8454cb`.
 
 Manual proofs go to the **origin** chain. Only paid Relayed mode with positive

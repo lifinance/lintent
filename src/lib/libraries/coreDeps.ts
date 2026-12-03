@@ -11,6 +11,7 @@ import {
   TRON_MAINNET_OUTPUT_SETTLER,
   WORMHOLE_ORACLE,
   axelarCorridor,
+  STELLAR_TESTNET_ID,
   stellarSettlers
 } from "$lib/config";
 import { isSolanaChain, isTronChain } from "$lib/utils/chainType";
@@ -170,7 +171,15 @@ export const orderValidationDeps: OrderContainerValidationDeps = {
  */
 export function stellarDeploymentBlocker(container: OrderContainer): string | undefined {
   const order = container.order;
-  if (!("originChainId" in order) || !isStellarChain(order.originChainId)) return undefined;
+  if (!("originChainId" in order)) return undefined;
+  // Stellar testnet still runs contracts that predate the 2026-11-30 interface: no order that
+  // touches it is writable here until testnet is redeployed (see AXELAR_NETWORKS.testnet).
+  if (
+    Number(order.originChainId) === STELLAR_TESTNET_ID ||
+    order.outputs.some((output) => Number(output.chainId) === STELLAR_TESTNET_ID)
+  )
+    return "Stellar testnet is not supported until it runs the 2026-11-30 contracts";
+  if (!isStellarChain(order.originChainId)) return undefined;
   const escrow = stellarSettlers(BigInt(order.originChainId))?.inputEscrow;
   const oracle = AXELAR_ORACLE[Number(order.originChainId)];
   if (

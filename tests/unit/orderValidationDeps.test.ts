@@ -22,7 +22,7 @@ import {
   makeMandateOutput,
   makeStandardOrder
 } from "../fixtures/orderFixtures";
-import { POLYMER_ORACLE, getCoin } from "../../src/lib/config";
+import { POLYMER_ORACLE, chainIdList, getCoin } from "../../src/lib/config";
 import {
   axelarActionBlocker,
   orderValidationDeps,
@@ -244,7 +244,53 @@ describe("Stellar corridor configuration", () => {
       inputOracle: BASE_AXELAR_ORACLE,
       outputs: [makeMandateOutput(STELLAR_TESTNET_CHAIN_ID, 1n, { oracle: STELLAR_AXELAR_ORACLE })]
     });
-    expect(axelarActionBlocker(container(toTestnet))).toContain("Unsupported Axelar corridor");
+    expect(axelarActionBlocker(container(toTestnet))).toContain("Stellar testnet is not supported");
+    const toArbitrum = makeStandardOrder({
+      originChainId: CHAIN_ID_BASE,
+      inputOracle: BASE_AXELAR_ORACLE,
+      outputs: [makeMandateOutput(CHAIN_ID_ARBITRUM, 1n)]
+    });
+    expect(axelarActionBlocker(container(toArbitrum))).toContain("Unsupported Axelar corridor");
+  });
+  it("blocks saved Stellar testnet orders in both former corridor directions", () => {
+    const testnet = AXELAR_NETWORKS.testnet.stellar;
+    // The Base Sepolia AxelarOracle of the former testnet corridor.
+    const baseSepoliaOracle = "0x7bec62dd796b39ac36bbdc8a8470a77cae5c8716" as const;
+    const fromStellar = {
+      ...container(
+        makeStandardOrder({
+          user: b32("1"),
+          originChainId: STELLAR_TESTNET_CHAIN_ID,
+          inputOracle: stellarStrkeyToBytes32(testnet.oracle),
+          outputs: [
+            makeMandateOutput(84532n, 1n, {
+              oracle: addressToBytes32(baseSepoliaOracle),
+              settler: addressToBytes32(COIN_FILLER)
+            })
+          ]
+        })
+      ),
+      inputSettler: stellarStrkeyToBytes32(testnet.inputEscrow)
+    };
+    const toStellar = container(
+      makeStandardOrder({
+        originChainId: 84532n,
+        inputOracle: baseSepoliaOracle,
+        outputs: [
+          makeMandateOutput(STELLAR_TESTNET_CHAIN_ID, 1n, {
+            oracle: stellarStrkeyToBytes32(testnet.oracle),
+            settler: stellarStrkeyToBytes32(testnet.outputSettler)
+          })
+        ]
+      })
+    );
+    for (const saved of [fromStellar, toStellar]) {
+      // Solver.fill and Solver.claim check this guard; the proof and finalise screens check both.
+      expect(stellarDeploymentBlocker(saved)).toContain("Stellar testnet is not supported");
+      expect(axelarActionBlocker(saved)).toContain("Stellar testnet is not supported");
+    }
+    expect(chainIdList(false)).not.toContain(Number(STELLAR_TESTNET_CHAIN_ID));
+    expect(chainIdList(true)).toContain(Number(STELLAR_MAINNET_CHAIN_ID));
   });
   it("blocks writes to a Stellar-origin order from another Stellar deployment", () => {
     const order = makeStandardOrder({

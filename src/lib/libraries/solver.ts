@@ -766,6 +766,8 @@ export class Solver {
       const { preHook, postHook, account } = opts;
       const { orderContainer, fillTransactionHashes, sourceChainId } = args;
       const { order, inputSettler } = orderContainer;
+      const blocker = stellarDeploymentBlocker(orderContainer);
+      if (blocker) throw new Error(blocker);
       if (AXELAR_ORACLE[Number(sourceChainId)]?.toLowerCase() === order.inputOracle.toLowerCase())
         for (const output of order.outputs) axelarCorridor(output.chainId, sourceChainId);
       const intent = containerToIntent(orderContainer);

@@ -250,7 +250,8 @@ export const chainIdList = (mainnet: boolean): number[] => {
   return [
     ...evm,
     Number(mainnet ? SOLANA_MAINNET_CHAIN_ID : SOLANA_DEVNET_CHAIN_ID),
-    mainnet ? STELLAR_CHAIN_ID : STELLAR_TESTNET_ID
+    // Stellar testnet has no corridor for now (see AXELAR_NETWORKS.testnet).
+    ...(mainnet ? [STELLAR_CHAIN_ID] : [])
   ];
 };
 
@@ -482,8 +483,8 @@ export const coinList = (mainnet: boolean) => {
       }
     ] as const;
   else
+    // No Stellar testnet token: there is no testnet corridor (see AXELAR_NETWORKS).
     return [
-      STELLAR_TESTNET_TOKEN,
       {
         address: `0x5fd84259d66Cd46123540766Be93DFE6D43130D7`,
         name: "usdc",

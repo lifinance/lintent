@@ -23,7 +23,7 @@ import {
 } from "../../src/lib/libraries/axelarEstimate";
 
 const STELLAR_MAINNET_ID = Number(STELLAR_MAINNET_CHAIN_ID);
-const { mainnet, testnet } = AXELAR_NETWORKS;
+const { mainnet } = AXELAR_NETWORKS;
 const payload = `0x${"ab".repeat(72)}` as const;
 const payer = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 4));
 
@@ -31,7 +31,11 @@ describe("Axelar corridor lookup", () => {
   it("resolves each supported corridor to its network, in either direction", () => {
     expect(axelarCorridor(STELLAR_MAINNET_ID, 8453).network).toBe(mainnet);
     expect(axelarCorridor(8453, STELLAR_MAINNET_ID).network).toBe(mainnet);
-    expect(axelarCorridor(84532, STELLAR_TESTNET_ID).network).toBe(testnet);
+  });
+  it("has no testnet corridor until testnet runs the 2026-11-30 contracts", () => {
+    expect(AXELAR_NETWORKS.testnet.evm).toEqual({});
+    expect(findAxelarCorridor(STELLAR_TESTNET_ID, 84532)).toBeUndefined();
+    expect(findAxelarCorridor(84532, STELLAR_TESTNET_ID)).toBeUndefined();
   });
   it("rejects pairs that cross networks or have no Stellar side", () => {
     for (const [a, b] of [
@@ -58,7 +62,7 @@ describe("Axelar corridor lookup", () => {
 
 describe("Axelar estimator response", () => {
   it("accepts the live echo, which adds showDetailedFees to the request params", () => {
-    const request = buildAxelarGasRequest(STELLAR_TESTNET_ID, 84532, [payload]);
+    const request = buildAxelarGasRequest(STELLAR_MAINNET_ID, 8453, [payload]);
     const response = (params: Record<string, unknown>) => ({
       baseFee: "100",
       executionFeeWithMultiplier: "900",
@@ -86,7 +90,7 @@ describe("Axelar estimator response", () => {
     ).toBe(1000n);
     expect(() =>
       parseAxelarGasResponse(
-        response({ ...request, destinationChain: "base", showDetailedFees: true }),
+        response({ ...request, destinationChain: "arbitrum", showDetailedFees: true }),
         request,
         7
       )
@@ -96,10 +100,7 @@ describe("Axelar estimator response", () => {
 
 describe("EVM Axelar submit encoding", () => {
   it("takes the destination name and the Stellar oracle C-strkey", () => {
-    for (const [evmChainId, network] of [
-      [8453, mainnet],
-      [84532, testnet]
-    ] as const) {
+    for (const [evmChainId, network] of [[8453, mainnet]] as const) {
       const route = axelarSubmitRoute(
         evmChainId,
         network.stellar.chainId,
@@ -141,9 +142,6 @@ describe("Stellar Axelar submit arguments", () => {
     ]);
     expect(bytesToHex(args[6])).toBe(`0x${"00".repeat(32)}`);
     expect(args[7]).toEqual(["Relayed"]);
-    expect(
-      submit(axelarSubmitRoute(STELLAR_TESTNET_ID, 84532, testnet.evm[84532]!.oracle)).slice(0, 2)
-    ).toEqual(["base-sepolia", testnet.evm[84532]!.oracle]);
   });
   it("rejects an EVM recipient that is not a left-padded address", () => {
     expect(() =>

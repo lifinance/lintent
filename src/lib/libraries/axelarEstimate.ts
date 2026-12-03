@@ -21,6 +21,11 @@ export type AxelarGasRequest = {
   destinationContractAddress: string;
   executeData: string;
 };
+/** intent-soroban `MAX_PAYLOAD_BYTES`: a fill description with 2,048 callback and context bytes. */
+const MAX_PAYLOAD_BYTES = 172 + 2048;
+/** intent-soroban `MAX_MESSAGE_BYTES`: the application, a count and four length-prefixed payloads. */
+const MAX_MESSAGE_BYTES = 34 + 4 * (2 + MAX_PAYLOAD_BYTES);
+
 /** Estimate-only IDs; these bytes never enter submit/approval/authentication. */
 export function buildAxelarGasRequest(
   source: number,
@@ -34,10 +39,15 @@ export function buildAxelarGasRequest(
     payloads.length < 1 ||
     payloads.length > 4 ||
     payloads.some(
-      (p) => typeof p !== "string" || !/^0x(?:[0-9a-fA-F]{2})+$/.test(p) || (p.length - 2) / 2 > 684
+      (p) =>
+        typeof p !== "string" ||
+        !/^0x(?:[0-9a-fA-F]{2})+$/.test(p) ||
+        (p.length - 2) / 2 > MAX_PAYLOAD_BYTES
     )
   )
-    throw new Error("Axelar Stellar message exceeds 1–4 × 684-byte payload bounds");
+    throw new Error(
+      `Axelar Stellar message exceeds 1–4 × ${MAX_PAYLOAD_BYTES}-byte payload bounds`
+    );
   const application = isStellarChain(source)
     ? stellarSettlers(BigInt(source))!.outputSettler
     : addressToBytes32(BASE_OUTPUT_SETTLER);
@@ -46,7 +56,8 @@ export function buildAxelarGasRequest(
     toHex(payloads.length, { size: 2 }),
     ...payloads.flatMap((p) => [toHex((p.length - 2) / 2, { size: 2 }), p])
   ]);
-  if ((message.length - 2) / 2 > 2778) throw new Error("Axelar message exceeds Stellar bound");
+  if ((message.length - 2) / 2 > MAX_MESSAGE_BYTES)
+    throw new Error("Axelar message exceeds Stellar bound");
   const sender = isStellarChain(source)
     ? bytes32ToStellarContract(AXELAR_ORACLE[source]!)
     : AXELAR_ORACLE[source]!.toLowerCase();

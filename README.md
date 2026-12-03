@@ -8,15 +8,17 @@ The app handles both sides of an intent: the user (intent issuer) and the solver
 
 Only direct USDC escrow intents are supported, on these Axelar corridors:
 
-- **Mainnet**: Stellar `1201081091099710` ↔ Base `8453` and ↔ Arbitrum `42161`.
-- **Testnet**: Stellar `1201081091099711` ↔ Base Sepolia `84532`.
+- **Mainnet**: Stellar `1201081091099710` ↔ Base `8453`.
+- **Testnet**: none for now. The Stellar testnet contracts predate the
+  2026-11-30 interface; the corridor returns once testnet is redeployed.
 
 The deployments are public records, matching the order service's
 `/api/v1/contracts`, and live in one static table per network
-(`AXELAR_NETWORKS` in `src/lib/axelarNetworks.ts`): ABI generation, oracles,
+(`AXELAR_NETWORKS` in `src/lib/axelarNetworks.ts`): oracles,
 Axelar chain names, Stellar input escrow/output settler, USDC (7 decimals on
 Stellar, 6 on EVM), Axelarscan estimator and order API. There is no
-environment flag. Pick **Mainnet** or **Testnet** in Asset Management, then a
+environment flag. Pick **Mainnet** in Asset Management (Stellar routes are
+mainnet-only for now), then a
 directional button in Intent Issuance. **Explore without connecting** permits
 route/quote-state inspection and historical order reads; it does not create a
 wallet or authorize transactions. Freighter must use the selected network's
@@ -55,22 +57,21 @@ public keys or reconstructed G-addresses. Only the actual fill claimant may
 manually finalise. This does not add native REST/WS ingestion or firm-quote
 attribution to Catamaran.
 
-Manual proofs depend on the network's oracle ABI generation. The proof
-destination is the **origin** chain. Only paid Relayed mode with positive native
-gas and zero destination config is supported, and forward/reverse chain maps are
-checked before publication.
+A corridor is listed only when the Stellar oracle maps the EVM chain's Axelar
+name. The mainnet Stellar contracts are intent-soroban `4dccf82`, deployed 2026-11-30
+(the AxelarOracle redeployed 2026-12-03);
+the EVM oracles are lifi-oif `c8454cb`.
 
-- **current** (testnet): EVM `submit(string,string,address,bytes[],bytes32,uint8)`
-  with the destination's Axelar name and native oracle string (Stellar C-strkey);
-  Stellar `submit` with the U256 destination id and the oracle address string.
-  Maps: EVM `chainIdMap`/`reverseChainIdMap`, Stellar `route`/`chain_name`.
-  Sources: EVM `7dc19ce`; Stellar `dccd29fad348d6058e0a4f97b8672fd94825ad53`.
-- **legacy** (mainnet): EVM `submit(string,bytes32,address,bytes[],bytes32,uint8)`
-  and Stellar `submit(String,BytesN<32>,…)`, both with the destination's Axelar
-  name and the raw 32-byte oracle id (EVM addresses left-padded with 12 zero
-  bytes), which the oracle encodes by route kind. Maps: EVM `route(name)` and
-  `reverseChainIdMap(id) == keccak256(name)`, Stellar `route(name).chain_id` and
-  `chain_name`. Sources: EVM `e226659`; Stellar `5b8f3ca`.
+Manual proofs go to the **origin** chain. Only paid Relayed mode with positive
+native gas and zero destination config is supported, and forward/reverse chain
+maps are checked before publication. Both sides take the destination's Axelar
+name and the recipient oracle as its native address string (Stellar C-strkey,
+EVM hex address):
+
+- EVM `submit(string,string,address,bytes[],bytes32,uint8)`, maps
+  `chainIdMap`/`reverseChainIdMap`.
+- Stellar `submit(String,String,Address,Vec<Bytes>,Address,i128,BytesN<32>,DeliveryMode)`,
+  maps `chain_id`/`chain_name`.
 
 Gas is estimated server-side (`/axelar/gas`) for supported corridors only, via
 the network's fixed `POST https://{testnet.}api.axelarscan.io/gmp/estimateGasFeeForNHops`,
@@ -85,7 +86,7 @@ Unavailable estimates disable manual publication; there is no gas floor.
 Messages link to the network's Axelarscan.
 
 The SDK is pinned to the published P2 Git commit
-`352216efb365c620a1a9dd49cb72116b8faf5b61`; no release or local link is assumed.
+`bd27a33d04e2fd9787bc21ba795ab3acd927d523`; no release or local link is assumed.
 Normal `bun install` runs the trusted Git package's `prepare` to generate
 `_esm`, `_cjs` and `_types`; no manual SDK build or copied outputs are required.
 Bun's in-place Git preparation uses the consumer's build tools, so install with

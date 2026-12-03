@@ -22,13 +22,17 @@ import {
   makeMandateOutput,
   makeStandardOrder
 } from "../fixtures/orderFixtures";
-import { POLYMER_ORACLE, getCoin } from "../../src/lib/config";
-import { axelarActionBlocker, orderValidationDeps } from "../../src/lib/libraries/coreDeps";
+import { POLYMER_ORACLE, chainIdList, getCoin } from "../../src/lib/config";
+import {
+  axelarActionBlocker,
+  orderValidationDeps,
+  stellarDeploymentBlocker
+} from "../../src/lib/libraries/coreDeps";
 import { AXELAR_NETWORKS } from "../../src/lib/axelarNetworks";
 
-const BASE_AXELAR_ORACLE = "0xb7eA767b54aF5Dd8AD12Df648A399F9075D93FeE" as const;
+const BASE_AXELAR_ORACLE = "0x23b8a6D877543b54A911bC1EA056B0dF71f760C7" as const;
 const STELLAR_AXELAR_ORACLE =
-  "0x2a9746edd91c73f4c63b95ef626f0d0ad40ac6901dba0686f4a5fed64c359048" as const;
+  "0xe4de0ab39a36295441b71913b5ed3c58cea18721a46b820d7b2ec064656b9a03" as const;
 
 describe("orderValidationDeps Axelar routes", () => {
   const baseToStellar = (oracle: `0x${string}`) =>
@@ -240,7 +244,94 @@ describe("Stellar corridor configuration", () => {
       inputOracle: BASE_AXELAR_ORACLE,
       outputs: [makeMandateOutput(STELLAR_TESTNET_CHAIN_ID, 1n, { oracle: STELLAR_AXELAR_ORACLE })]
     });
-    expect(axelarActionBlocker(container(toTestnet))).toContain("Unsupported Axelar corridor");
+    expect(axelarActionBlocker(container(toTestnet))).toContain("Stellar testnet is not supported");
+    const toArbitrum = makeStandardOrder({
+      originChainId: CHAIN_ID_BASE,
+      inputOracle: BASE_AXELAR_ORACLE,
+      outputs: [makeMandateOutput(CHAIN_ID_ARBITRUM, 1n)]
+    });
+    expect(axelarActionBlocker(container(toArbitrum))).toContain("Unsupported Axelar corridor");
+  });
+  it("blocks saved Stellar testnet orders in both former corridor directions", () => {
+    const testnet = AXELAR_NETWORKS.testnet.stellar;
+    // The Base Sepolia AxelarOracle of the former testnet corridor.
+    const baseSepoliaOracle = "0x7bec62dd796b39ac36bbdc8a8470a77cae5c8716" as const;
+    const fromStellar = {
+      ...container(
+        makeStandardOrder({
+          user: b32("1"),
+          originChainId: STELLAR_TESTNET_CHAIN_ID,
+          inputOracle: stellarStrkeyToBytes32(testnet.oracle),
+          outputs: [
+            makeMandateOutput(84532n, 1n, {
+              oracle: addressToBytes32(baseSepoliaOracle),
+              settler: addressToBytes32(COIN_FILLER)
+            })
+          ]
+        })
+      ),
+      inputSettler: stellarStrkeyToBytes32(testnet.inputEscrow)
+    };
+    const toStellar = container(
+      makeStandardOrder({
+        originChainId: 84532n,
+        inputOracle: baseSepoliaOracle,
+        outputs: [
+          makeMandateOutput(STELLAR_TESTNET_CHAIN_ID, 1n, {
+            oracle: stellarStrkeyToBytes32(testnet.oracle),
+            settler: stellarStrkeyToBytes32(testnet.outputSettler)
+          })
+        ]
+      })
+    );
+    for (const saved of [fromStellar, toStellar]) {
+      // Solver.fill and Solver.claim check this guard; the proof and finalise screens check both.
+      expect(stellarDeploymentBlocker(saved)).toContain("Stellar testnet is not supported");
+      expect(axelarActionBlocker(saved)).toContain("Stellar testnet is not supported");
+    }
+    expect(chainIdList(false)).not.toContain(Number(STELLAR_TESTNET_CHAIN_ID));
+    expect(chainIdList(true)).toContain(Number(STELLAR_MAINNET_CHAIN_ID));
+  });
+  it("blocks writes to a Stellar-origin order from another Stellar deployment", () => {
+    const order = makeStandardOrder({
+      user: b32("1"),
+      originChainId: STELLAR_MAINNET_CHAIN_ID,
+      inputOracle: STELLAR_AXELAR_ORACLE,
+      outputs: [
+        makeMandateOutput(CHAIN_ID_BASE, 1n, {
+          oracle: addressToBytes32(BASE_AXELAR_ORACLE),
+          settler: addressToBytes32(COIN_FILLER)
+        })
+      ]
+    });
+    const escrow = stellarStrkeyToBytes32(AXELAR_NETWORKS.mainnet.stellar.inputEscrow);
+    const current = { ...container(order), inputSettler: escrow };
+    expect(stellarDeploymentBlocker(current)).toBeUndefined();
+    expect(axelarActionBlocker(current)).toBeUndefined();
+    // The pre-release escrow and oracle of 2026-10-06.
+    const retiredEscrow = {
+      ...current,
+      inputSettler: stellarStrkeyToBytes32(
+        "CA5GTK5U5LYGWIJSAG6LD724NUDFONHVEHYOHOH5KWCKCX5I442QYLUN"
+      )
+    };
+    const retiredOracle = {
+      ...current,
+      order: {
+        ...order,
+        inputOracle: stellarStrkeyToBytes32(
+          "CAVJORXN3EOHH5GGHOK66YTPBUFNICWGSAO3UBUG6SS75VSMGWIEQX4V"
+        )
+      }
+    };
+    for (const retired of [retiredEscrow, retiredOracle]) {
+      expect(stellarDeploymentBlocker(retired)).toContain("no longer supports");
+      expect(axelarActionBlocker(retired)).toContain("no longer supports");
+    }
+    // EVM-origin orders are not judged by it.
+    expect(
+      stellarDeploymentBlocker(container(makeStandardOrder({ originChainId: CHAIN_ID_BASE })))
+    ).toBeUndefined();
   });
   it("keeps full-width testnet SAC identity and seven decimals in historical display", () => {
     const address = stellarStrkeyToBytes32(AXELAR_NETWORKS.testnet.stellar.usdc);

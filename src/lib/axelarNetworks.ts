@@ -1,18 +1,10 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { STELLAR_MAINNET_CHAIN_ID } from "@lifi/intent";
 import { bytesToHex } from "viem";
-import { arbitrum, base, baseSepolia } from "viem/chains";
+import { base } from "viem/chains";
 
 export const STELLAR_TESTNET_ID = 1201081091099711;
 
-/**
- * Axelar oracle ABI generation.
- * - `legacy`: lifi-oif `e226659` / intent-soroban `5b8f3ca`; submit takes the destination name
- *   and a raw bytes32 recipient that the oracle encodes by route kind.
- * - `current`: lifi-oif `7dc19ce` / intent-soroban `dccd29f`; EVM submit takes the destination
- *   name, Stellar submit the numeric destination id, both a native recipient string.
- */
-export type AxelarGeneration = "legacy" | "current";
 export type AxelarEvmDeployment = {
   axelarName: string;
   oracle: `0x${string}`;
@@ -20,7 +12,6 @@ export type AxelarEvmDeployment = {
 };
 export type AxelarNetwork = {
   mainnet: boolean;
-  generation: AxelarGeneration;
   estimatorUrl: string;
   /** Stellar contracts are C-strkeys. */
   stellar: {
@@ -36,35 +27,31 @@ export type AxelarNetwork = {
 };
 
 // Public deployment records, matching order-service `/api/v1/contracts` per network.
+// Mainnet Stellar: intent-soroban `4dccf82`, deployed 2026-11-30. EVM: lifi-oif `c8454cb`.
+// A corridor is listed only when the Stellar oracle maps the EVM chain's Axelar name.
 export const AXELAR_NETWORKS: { mainnet: AxelarNetwork; testnet: AxelarNetwork } = {
   mainnet: {
     mainnet: true,
-    generation: "legacy",
     estimatorUrl: "https://api.axelarscan.io/gmp/estimateGasFeeForNHops",
     stellar: {
       chainId: Number(STELLAR_MAINNET_CHAIN_ID),
       axelarName: "stellar",
-      oracle: "CAVJORXN3EOHH5GGHOK66YTPBUFNICWGSAO3UBUG6SS75VSMGWIEQX4V",
-      inputEscrow: "CA5GTK5U5LYGWIJSAG6LD724NUDFONHVEHYOHOH5KWCKCX5I442QYLUN",
-      outputSettler: "CBNYANRIUUUTAZJSEA2FEYUHFPUNRRYPUP6URIZIG2PZXTWWYSXLL3SX",
+      oracle: "CDSN4CVTTI3CSVCBW4MRHNPNHRMM5IMHEGSGXAQNPMXMAZDFNONAGD7D",
+      inputEscrow: "CB4OBW74NZMJIPEOXZJNK4UO3TWRVJWJOOJJF5X2KEY7UY65XRJLEVJZ",
+      outputSettler: "CAIBQWLKC3EMOE7VDKQCJFLDDLEAVBTMF2OG5PDYVBSQGMENC6ZH72DX",
       usdc: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
     },
     evm: {
       [base.id]: {
         axelarName: "base",
-        oracle: "0xb7eA767b54aF5Dd8AD12Df648A399F9075D93FeE",
+        // Lowercase, as on testnet: the Stellar oracle forwards this string to Axelar unchanged.
+        oracle: "0x23b8a6d877543b54a911bc1ea056b0df71f760c7",
         usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
-      },
-      [arbitrum.id]: {
-        axelarName: "arbitrum",
-        oracle: "0x86dd17B49ebcE5773b44490951BB80692D905BC9",
-        usdc: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
       }
     }
   },
   testnet: {
     mainnet: false,
-    generation: "current",
     estimatorUrl: "https://testnet.api.axelarscan.io/gmp/estimateGasFeeForNHops",
     stellar: {
       chainId: STELLAR_TESTNET_ID,
@@ -74,13 +61,9 @@ export const AXELAR_NETWORKS: { mainnet: AxelarNetwork; testnet: AxelarNetwork }
       outputSettler: "CBH65VCEEAXLR2APAIMZVTWMGCHQ6N2ZIASI7NYQO4MIOPY4BWJR3TV5",
       usdc: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
     },
-    evm: {
-      [baseSepolia.id]: {
-        axelarName: "base-sepolia",
-        oracle: "0x7bec62dd796b39ac36bbdc8a8470a77cae5c8716",
-        usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
-      }
-    }
+    // No testnet corridor: these testnet contracts predate the 2026-11-30 interface this app
+    // now speaks. It returns once testnet runs the 2026-11-30 contracts.
+    evm: {}
   }
 };
 const networks = [AXELAR_NETWORKS.mainnet, AXELAR_NETWORKS.testnet];

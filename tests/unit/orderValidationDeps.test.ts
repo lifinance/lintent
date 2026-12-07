@@ -10,8 +10,7 @@ import {
   stellarStrkeyToBytes32,
   STELLAR_TESTNET_CHAIN_ID,
   validateOrderWithReason,
-  type OrderContainer,
-  type StandardOrder
+  type OrderContainer
 } from "@lifi/intent";
 import { arbitrum, base, tron } from "viem/chains";
 import {
@@ -20,6 +19,7 @@ import {
   TEST_POLYMER_ORACLE,
   b32,
   makeMandateOutput,
+  makeMultichainOrder,
   makeStandardOrder
 } from "../fixtures/orderFixtures";
 import { POLYMER_ORACLE, chainIdList, getCoin } from "../../src/lib/config";
@@ -221,7 +221,7 @@ describe("allowedOutputOracles on a solana-origin order", () => {
 });
 
 describe("Stellar corridor configuration", () => {
-  const container = (order: StandardOrder): OrderContainer => ({
+  const container = (order: OrderContainer["order"]): OrderContainer => ({
     order,
     inputSettler: "0x0000000000000000000000000000000000000001",
     sponsorSignature: { type: "None", payload: "0x" },
@@ -285,12 +285,25 @@ describe("Stellar corridor configuration", () => {
       })
     );
     for (const saved of [fromStellar, toStellar]) {
-      // Solver.fill and Solver.claim check this guard; the proof and finalise screens check both.
       expect(stellarDeploymentBlocker(saved)).toContain("Stellar testnet is not supported");
       expect(axelarActionBlocker(saved)).toContain("Stellar testnet is not supported");
     }
     expect(chainIdList(false)).not.toContain(Number(STELLAR_TESTNET_CHAIN_ID));
     expect(chainIdList(true)).toContain(Number(STELLAR_MAINNET_CHAIN_ID));
+  });
+  it("blocks Stellar testnet on any leg of a multichain order", () => {
+    const order = makeMultichainOrder();
+    const outputOnTestnet = makeMultichainOrder({
+      outputs: [...order.outputs, makeMandateOutput(STELLAR_TESTNET_CHAIN_ID)]
+    });
+    const inputOnTestnet = makeMultichainOrder({
+      inputs: [...order.inputs, { chainId: STELLAR_TESTNET_CHAIN_ID, inputs: [[1n, 1n]] }]
+    });
+    for (const blocked of [outputOnTestnet, inputOnTestnet]) {
+      expect(stellarDeploymentBlocker(container(blocked))).toContain("Stellar testnet");
+      expect(axelarActionBlocker(container(blocked))).toContain("Stellar testnet");
+    }
+    expect(axelarActionBlocker(container(order))).toBeUndefined();
   });
   it("blocks writes to a Stellar-origin order from another Stellar deployment", () => {
     const order = makeStandardOrder({

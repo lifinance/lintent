@@ -171,15 +171,18 @@ export const orderValidationDeps: OrderContainerValidationDeps = {
  */
 export function stellarDeploymentBlocker(container: OrderContainer): string | undefined {
   const order = container.order;
-  if (!("originChainId" in order)) return undefined;
   // Stellar testnet still runs contracts that predate the 2026-11-30 interface: no order that
   // touches it is writable here until testnet is redeployed (see AXELAR_NETWORKS.testnet).
+  const hasTestnetInput =
+    "originChainId" in order
+      ? Number(order.originChainId) === STELLAR_TESTNET_ID
+      : order.inputs.some((input) => Number(input.chainId) === STELLAR_TESTNET_ID);
   if (
-    Number(order.originChainId) === STELLAR_TESTNET_ID ||
+    hasTestnetInput ||
     order.outputs.some((output) => Number(output.chainId) === STELLAR_TESTNET_ID)
   )
     return "Stellar testnet is not supported until it runs the 2026-11-30 contracts";
-  if (!isStellarChain(order.originChainId)) return undefined;
+  if (!("originChainId" in order) || !isStellarChain(order.originChainId)) return undefined;
   const escrow = stellarSettlers(BigInt(order.originChainId))?.inputEscrow;
   const oracle = AXELAR_ORACLE[Number(order.originChainId)];
   if (
@@ -192,10 +195,10 @@ export function stellarDeploymentBlocker(container: OrderContainer): string | un
 
 /** Axelar orders stay readable; only supported corridors are writable. */
 export function axelarActionBlocker(container: OrderContainer): string | undefined {
-  const order = container.order;
-  if (!("originChainId" in order)) return undefined;
   const retired = stellarDeploymentBlocker(container);
   if (retired) return retired;
+  const order = container.order;
+  if (!("originChainId" in order)) return undefined;
   if (AXELAR_ORACLE[Number(order.originChainId)]?.toLowerCase() !== order.inputOracle.toLowerCase())
     return undefined;
   try {

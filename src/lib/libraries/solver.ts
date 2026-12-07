@@ -29,7 +29,7 @@ import {
 } from "@lifi/intent";
 import { postJson } from "$lib/utils/http";
 import { AXELAR_ORACLE_ABI } from "$lib/abi/axelaroracle";
-import { stellarDeploymentBlocker } from "./coreDeps";
+import { axelarActionBlocker, stellarDeploymentBlocker } from "./coreDeps";
 import { POLYMER_ORACLE_ABI } from "$lib/abi/polymeroracle";
 import { COIN_FILLER_ABI } from "$lib/abi/outputsettler";
 import { ERC20_ABI } from "$lib/abi/erc20";
@@ -205,13 +205,13 @@ export class Solver {
   ) {
     return async () => {
       const { preHook, postHook, account, solver } = opts;
-      const solverAddress = solver ? solver() : account();
       const {
         orderContainer: { order },
         outputs
       } = args;
-      const blocker = stellarDeploymentBlocker(args.orderContainer);
+      const blocker = axelarActionBlocker(args.orderContainer);
       if (blocker) throw new Error(blocker);
+      const solverAddress = solver ? solver() : account();
       const orderId = containerToIntent(args.orderContainer).orderId();
       // A Stellar escrow pays the claimant whose address commitment matches
       // the fill, so a Stellar-input order always records that commitment.

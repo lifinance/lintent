@@ -86,7 +86,7 @@ Unavailable estimates disable manual publication; there is no gas floor.
 Messages link to the network's Axelarscan.
 
 The SDK is pinned to the published P2 Git commit
-`bd27a33d04e2fd9787bc21ba795ab3acd927d523`; no release or local link is assumed.
+`929fe97f6eee75efff6340f19284bac03341d57d`; no release or local link is assumed.
 Normal `bun install` runs the trusted Git package's `prepare` to generate
 `_esm`, `_cjs` and `_types`; no manual SDK build or copied outputs are required.
 Bun's in-place Git preparation uses the consumer's build tools, so install with

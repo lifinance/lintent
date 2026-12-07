@@ -134,6 +134,14 @@ function uint(value: xdr.ScVal) {
     throw new Error("Invalid Stellar integer value");
   return BigInt(native);
 }
+function u256(value: xdr.ScVal) {
+  if (value.type !== "scvU256") throw new Error("Invalid Stellar u256");
+  return uint(value);
+}
+function i128(value: xdr.ScVal) {
+  if (value.type !== "scvI128") throw new Error("Invalid Stellar i128");
+  return BigInt(scValToNative(value) as bigint);
+}
 function bytes(value: xdr.ScVal) {
   if (value.type !== "scvBytes") throw new Error("Invalid Stellar byte field");
   return bytesToHex(value.bytes.toBytes());
@@ -171,7 +179,7 @@ export function decodeApiQuoteOrder(quote: SelectedApiQuote): {
     "input_oracle",
     "inputs",
     "nonce",
-    "origin_chain",
+    "origin_chain_id",
     "outputs",
     "user"
   ]);
@@ -204,14 +212,14 @@ export function decodeApiQuoteOrder(quote: SelectedApiQuote): {
     scval,
     order: {
       user: stellarStrkeyToBytes32(user),
-      nonce: BigInt(bytes(value.nonce)),
-      originChainId: uint(value.origin_chain),
+      nonce: u256(value.nonce),
+      originChainId: u256(value.origin_chain_id),
       expires: Number(uint(value.expires)),
       fillDeadline: Number(uint(value.fill_deadline)),
       inputOracle: contract(value.input_oracle),
       inputs: vector(value.inputs).map((item) => {
         const i = fields(item, ["amount", "token"]);
-        return [BigInt(contract(i.token)), uint(i.amount)];
+        return [BigInt(contract(i.token)), i128(i.amount)];
       }),
       outputs
     }

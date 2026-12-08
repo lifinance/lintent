@@ -1,0 +1,9 @@
+{
+  "name": "typescript",
+  "version": "7.1.0-rc.2",
+  "private": true,
+  "description": "Local stand-in installed as `@typescript/native`: `svelte-check --tsgo` runs the `tsc` bin of a TypeScript 7 package named `typescript`, and this bin runs tsrs.",
+  "bin": {
+    "tsc": "./tsc.cjs"
+  }
+}

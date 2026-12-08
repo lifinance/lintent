@@ -11,7 +11,9 @@
     "strict": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "target": "ESNext"
+    "target": "ESNext",
+    // TypeScript 7 loads no `@types` packages unless listed.
+    "types": ["bun"]
   },
   "exclude": ["tests/e2e", "playwright.config.ts"]
   // Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias

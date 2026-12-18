@@ -17,7 +17,7 @@ Use `bun` for all workflows.
 - `bun run dev` starts the Vite dev server.
 - `bun run build` generates a production build.
 - `bun run preview` serves the production build locally.
-- `bun run check` runs `svelte-check` with the repo’s TS config.
+- `bun run check` runs `svelte-check --tsgo` with the repo’s TS config: it writes the Svelte files as TypeScript and type-checks them with TypeScript 7 through tsrs (`tools/tsrs-tsc`, installed as `@typescript/native`). `typescript` 5 remains for svelte2tsx and the `@lifi/intent` Git build.
 - `bun run lint` checks formatting (oxfmt) and lint rules (oxlint); `bun run lint:fix` applies oxlint fixes.
 - `bun run format` auto-formats the repo with oxfmt (`bun run format:check` to verify).
 - `bun run migrate` generates Drizzle migrations and compiles them.

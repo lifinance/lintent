@@ -13,7 +13,6 @@ import {
   encodeFunctionData,
   hashStruct,
   hexToBytes,
-  keccak256,
   maxUint256,
   padHex,
   parseEventLogs,
@@ -29,7 +28,8 @@ import {
   TRON_LEGACY_POLYMER_ORACLES
 } from "@lifi/intent";
 import { postJson } from "$lib/utils/http";
-import { AXELAR_ORACLE_ABI, LEGACY_AXELAR_ORACLE_ABI } from "$lib/abi/axelaroracle";
+import { AXELAR_ORACLE_ABI } from "$lib/abi/axelaroracle";
+import { axelarActionBlocker, stellarDeploymentBlocker } from "./coreDeps";
 import { POLYMER_ORACLE_ABI } from "$lib/abi/polymeroracle";
 import { COIN_FILLER_ABI } from "$lib/abi/outputsettler";
 import { ERC20_ABI } from "$lib/abi/erc20";
@@ -205,11 +205,13 @@ export class Solver {
   ) {
     return async () => {
       const { preHook, postHook, account, solver } = opts;
-      const solverAddress = solver ? solver() : account();
       const {
         orderContainer: { order },
         outputs
       } = args;
+      const blocker = axelarActionBlocker(args.orderContainer);
+      if (blocker) throw new Error(blocker);
+      const solverAddress = solver ? solver() : account();
       const orderId = containerToIntent(args.orderContainer).orderId();
       // A Stellar escrow pays the claimant whose address commitment matches
       // the fill, so a Stellar-input order always records that commitment.
@@ -403,47 +405,25 @@ export class Solver {
           const anchor = await client.getBlock({ blockTag: "safe" });
           const name = route.destinationName;
           const destinationChainId = route.destinationChainId;
-          let aligned: boolean;
-          if (route.generation === "legacy") {
-            const [forward, reverse] = await Promise.all([
-              client.readContract({
-                address: outputOracle,
-                abi: LEGACY_AXELAR_ORACLE_ABI,
-                functionName: "route",
-                args: [name],
-                blockNumber: anchor.number
-              }),
-              client.readContract({
-                address: outputOracle,
-                abi: LEGACY_AXELAR_ORACLE_ABI,
-                functionName: "reverseChainIdMap",
-                args: [destinationChainId],
-                blockNumber: anchor.number
-              })
-            ]);
-            aligned =
-              forward.chainId === destinationChainId && reverse === keccak256(stringToHex(name));
-          } else {
-            const key = BigInt(padHex(stringToHex(name), { size: 32, dir: "right" }));
-            const [forward, reverse] = await Promise.all([
-              client.readContract({
-                address: outputOracle,
-                abi: AXELAR_ORACLE_ABI,
-                functionName: "chainIdMap",
-                args: [key],
-                blockNumber: anchor.number
-              }),
-              client.readContract({
-                address: outputOracle,
-                abi: AXELAR_ORACLE_ABI,
-                functionName: "reverseChainIdMap",
-                args: [destinationChainId],
-                blockNumber: anchor.number
-              })
-            ]);
-            aligned = forward === destinationChainId && reverse === key;
-          }
-          if (!aligned) throw new Error("Axelar forward/reverse chain map mismatch");
+          const key = BigInt(padHex(stringToHex(name), { size: 32, dir: "right" }));
+          const [forward, reverse] = await Promise.all([
+            client.readContract({
+              address: outputOracle,
+              abi: AXELAR_ORACLE_ABI,
+              functionName: "chainIdMap",
+              args: [key],
+              blockNumber: anchor.number
+            }),
+            client.readContract({
+              address: outputOracle,
+              abi: AXELAR_ORACLE_ABI,
+              functionName: "reverseChainIdMap",
+              args: [destinationChainId],
+              blockNumber: anchor.number
+            })
+          ]);
+          if (forward !== destinationChainId || reverse !== key)
+            throw new Error("Axelar forward/reverse chain map mismatch");
           const submitTxHash = await walletClient.sendTransaction({
             chain: getChain(output.chainId),
             account: account(),
@@ -786,6 +766,8 @@ export class Solver {
       const { preHook, postHook, account } = opts;
       const { orderContainer, fillTransactionHashes, sourceChainId } = args;
       const { order, inputSettler } = orderContainer;
+      const blocker = stellarDeploymentBlocker(orderContainer);
+      if (blocker) throw new Error(blocker);
       if (AXELAR_ORACLE[Number(sourceChainId)]?.toLowerCase() === order.inputOracle.toLowerCase())
         for (const output of order.outputs) axelarCorridor(output.chainId, sourceChainId);
       const intent = containerToIntent(orderContainer);

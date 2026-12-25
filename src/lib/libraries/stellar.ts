@@ -173,12 +173,12 @@ export async function stellarOrderStatus(
 export async function stellarFillRecord(
   chainId: number | bigint,
   orderId: `0x${string}`,
-  outputHash: `0x${string}`
+  outputId: `0x${string}`
 ): Promise<`0x${string}` | undefined> {
   const record = scValToNative(
-    await simulateRead(chainId, outputSettler(chainId), "get_fill_record", [
+    await simulateRead(chainId, outputSettler(chainId), "fill_record", [
       scBytes(orderId),
-      scBytes(outputHash)
+      scBytes(outputId)
     ])
   );
   return record == null ? undefined : bytesToHex(record as Uint8Array);
@@ -349,15 +349,15 @@ export async function fillStellarOutputs(opts: {
     method: "fill_order_outputs",
     args: [
       scAddress(source),
-      scBytes(solver),
       scBytes(orderId),
       xdr.ScVal.scvVec(outputs.map((output) => fromLibXdr(encodeStellarMandateOutput(output)))),
-      nativeToScVal(Number(fillDeadline), { type: "u32" })
+      nativeToScVal(Number(fillDeadline), { type: "u32" }),
+      scBytes(solver)
     ]
   });
 }
 
-/** Escrow `finalise`, paying the inputs to the connected account. */
+/** Escrow `finalise`, paying the inputs to the connected account, with no callback. */
 export function finaliseStellarIntent(opts: {
   intent: StandardStellarIntent;
   solves: { solver: `0x${string}`; timestamp: number }[];
@@ -373,7 +373,8 @@ export function finaliseStellarIntent(opts: {
       fromLibXdr(encodeStellarOrder(opts.intent.asOrder())),
       fromLibXdr(encodeStellarSolves(opts.solves)),
       scAddress(source),
-      scAddress(source)
+      scAddress(source),
+      xdr.ScVal.scvBytes(Buffer.alloc(0))
     ]
   });
 }
@@ -390,18 +391,14 @@ export async function submitStellarAxelar(opts: {
   const { route } = opts;
   if (opts.gasAmount <= 0n) throw new Error("Paid Relayed gas must be positive");
   const oracle = bytes32ToStellarContract(AXELAR_ORACLE[Number(opts.chainId)]!);
-  const domain = scValToNative(
-    await simulateRead(opts.chainId, oracle, "route", [
-      nativeToScVal(route.destinationName, { type: "string" })
-    ])
-  );
+  const forward = await simulateRead(opts.chainId, oracle, "chain_id", [
+    nativeToScVal(route.destinationName, { type: "string" })
+  ]);
   const reverse = await simulateRead(opts.chainId, oracle, "chain_name", [
     nativeToScVal(route.destinationChainId, { type: "u256" })
   ]);
-  // Legacy `route` returns the Chain struct; current returns the chain id.
-  const forward = route.generation === "legacy" ? domain.chain_id : domain;
   if (
-    BigInt(forward) !== route.destinationChainId ||
+    BigInt(scValToNative(forward)) !== route.destinationChainId ||
     scValToNative(reverse) !== route.destinationName
   )
     throw new Error("Stellar Axelar forward/reverse chain map mismatch");

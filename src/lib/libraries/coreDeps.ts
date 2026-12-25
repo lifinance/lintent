@@ -11,6 +11,7 @@ import {
   TRON_MAINNET_OUTPUT_SETTLER,
   WORMHOLE_ORACLE,
   axelarCorridor,
+  STELLAR_TESTNET_ID,
   stellarSettlers
 } from "$lib/config";
 import { isSolanaChain, isTronChain } from "$lib/utils/chainType";
@@ -163,8 +164,39 @@ export const orderValidationDeps: OrderContainerValidationDeps = {
   }
 };
 
+/**
+ * A Stellar-origin order is writable only on the configured escrow and oracle. An order from
+ * another Stellar deployment was hashed from a different `Order` layout, so the ID this app
+ * derives for it is not the one its escrow holds: a fill under that ID could never be claimed.
+ */
+export function stellarDeploymentBlocker(container: OrderContainer): string | undefined {
+  const order = container.order;
+  // Stellar testnet still runs contracts that predate the 2026-11-30 interface: no order that
+  // touches it is writable here until testnet is redeployed (see AXELAR_NETWORKS.testnet).
+  const hasTestnetInput =
+    "originChainId" in order
+      ? Number(order.originChainId) === STELLAR_TESTNET_ID
+      : order.inputs.some((input) => Number(input.chainId) === STELLAR_TESTNET_ID);
+  if (
+    hasTestnetInput ||
+    order.outputs.some((output) => Number(output.chainId) === STELLAR_TESTNET_ID)
+  )
+    return "Stellar testnet is not supported until it runs the 2026-11-30 contracts";
+  if (!("originChainId" in order) || !isStellarChain(order.originChainId)) return undefined;
+  const escrow = stellarSettlers(BigInt(order.originChainId))?.inputEscrow;
+  const oracle = AXELAR_ORACLE[Number(order.originChainId)];
+  if (
+    escrow?.toLowerCase() !== container.inputSettler.toLowerCase() ||
+    oracle?.toLowerCase() !== order.inputOracle.toLowerCase()
+  )
+    return "Order was opened on a Stellar deployment this app no longer supports";
+  return undefined;
+}
+
 /** Axelar orders stay readable; only supported corridors are writable. */
 export function axelarActionBlocker(container: OrderContainer): string | undefined {
+  const retired = stellarDeploymentBlocker(container);
+  if (retired) return retired;
   const order = container.order;
   if (!("originChainId" in order)) return undefined;
   if (AXELAR_ORACLE[Number(order.originChainId)]?.toLowerCase() !== order.inputOracle.toLowerCase())

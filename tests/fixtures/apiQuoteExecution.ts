@@ -11,7 +11,7 @@ import {
 import { addressToBytes32, encodeStellarOrder, stellarStrkeyToBytes32 } from "@lifi/intent";
 import { encodeFunctionData } from "viem";
 import { SETTLER_ESCROW_ABI } from "../../src/lib/abi/escrow";
-import { AXELAR_NETWORKS, STELLAR_TESTNET_ID } from "../../src/lib/axelarNetworks";
+import { AXELAR_NETWORKS } from "../../src/lib/axelarNetworks";
 import type { ApiQuoteContext, SelectedApiQuote } from "../../src/lib/libraries/apiQuote";
 import type { WC } from "../../src/lib/config";
 import { makeStandardOrder } from "./orderFixtures";
@@ -39,14 +39,15 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(async () => rejectNetwork(), { preconnect: rejectNetwork })
   );
-  const testnet = AXELAR_NETWORKS.testnet;
-  const baseSepolia = testnet.evm[84532]!;
+  const network = AXELAR_NETWORKS.mainnet;
+  const stellarChain = network.stellar.chainId;
+  const base = network.evm[8453]!;
   const config = { ...(await import("../../src/lib/config")) };
   const stellarOrigin = window.startsWith("stellar");
   const evmUser = "0x1111111111111111111111111111111111111111" as const;
   const stellarUser = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 4));
-  const inputChain = stellarOrigin ? STELLAR_TESTNET_ID : 84532;
-  const outputChain = stellarOrigin ? 84532 : STELLAR_TESTNET_ID;
+  const inputChain = stellarOrigin ? stellarChain : 8453;
+  const outputChain = stellarOrigin ? 8453 : stellarChain;
   const user = stellarOrigin ? stellarUser : evmUser;
   const recipient = stellarOrigin ? evmUser : stellarUser;
   const wire = (value: string) =>
@@ -55,8 +56,8 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
       : addressToBytes32(value as `0x${string}`);
   const baseEscrow = "0x00fc00edbe7c003b006f870068c548940000223e";
   const baseSettler = "0x75220b7600c300005038432a0000f308e0000068";
-  const inputAsset = stellarOrigin ? testnet.stellar.usdc : baseSepolia.usdc;
-  const outputAsset = stellarOrigin ? baseSepolia.usdc : testnet.stellar.usdc;
+  const inputAsset = stellarOrigin ? network.stellar.usdc : base.usdc;
+  const outputAsset = stellarOrigin ? base.usdc : network.stellar.usdc;
   const inputAmount = stellarOrigin ? 1000000n : 100000n;
   const outputAmount = stellarOrigin ? 100000n : 1000000n;
   const order = makeStandardOrder({
@@ -65,15 +66,15 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
     originChainId: BigInt(inputChain),
     expires: 1_800_003_600,
     fillDeadline: 1_800_003_000,
-    inputOracle: stellarOrigin ? wire(testnet.stellar.oracle) : baseSepolia.oracle,
+    inputOracle: stellarOrigin ? wire(network.stellar.oracle) : base.oracle,
     inputs: [[BigInt(wire(inputAsset)), inputAmount]],
     outputs: [
       {
         chainId: BigInt(outputChain),
         token: wire(outputAsset),
         amount: outputAmount,
-        oracle: wire(stellarOrigin ? baseSepolia.oracle : testnet.stellar.oracle),
-        settler: wire(stellarOrigin ? baseSettler : testnet.stellar.outputSettler),
+        oracle: wire(stellarOrigin ? base.oracle : network.stellar.oracle),
+        settler: wire(stellarOrigin ? baseSettler : network.stellar.outputSettler),
         recipient: wire(recipient),
         callbackData: "0x",
         context: stellarOrigin ? "0x" : "0x00"
@@ -107,7 +108,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
       openIntentTx: stellarOrigin
         ? {
             chain: `stellar:${inputChain}`,
-            to: testnet.stellar.inputEscrow,
+            to: network.stellar.inputEscrow,
             data: Buffer.from(encodeStellarOrder(order)).toString("base64")
           }
         : {
@@ -143,7 +144,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
       quoteReference: "0x1234"
     }
   };
-  const coins = config.coinList(false);
+  const coins = config.coinList(true);
   const context: ApiQuoteContext = {
     inputs: [
       {
@@ -156,7 +157,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
     ],
     user,
     recipient,
-    mainnet: false,
+    mainnet: true,
     verifier: "axelar",
     lockType: "escrow"
   };
@@ -187,7 +188,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
   mock.module("../../src/lib/config", () => ({ ...config, getClient: () => client }));
   mock.module("../../src/lib/state.svelte", () => ({
     store: {
-      stellarAccounts: { [STELLAR_TESTNET_ID]: stellarUser },
+      stellarAccounts: { [stellarChain]: stellarUser },
       saveStellarTransaction: async () => {},
       saveTransactionReceipt: async () => {},
       saveOrderToDb: async () => {}
@@ -211,7 +212,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
     requestAccess: unused,
     getNetworkDetails: async () => {
       await pause("stellar-network");
-      return { networkPassphrase: config.stellarNetwork(STELLAR_TESTNET_ID).passphrase };
+      return { networkPassphrase: config.stellarNetwork(stellarChain).passphrase };
     },
     signTransaction: async (xdr: string) => {
       stellarOpens.push(xdr);
@@ -238,7 +239,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
     },
     getChainId: async () => {
       if (addressReads > 1) await pause("wallet-recheck");
-      return 84532;
+      return 8453;
     },
     writeContract: async () => {
       approvalSignings++;
@@ -292,10 +293,7 @@ export async function runExecutionScenario(window: ExecutionWindow, mutation: Se
     assert.equal(tx.value, BigInt(quote.order.openIntentTx.value ?? "0"));
   }
   for (const xdr of stellarOpens) {
-    const tx = TransactionBuilder.fromXDR(
-      xdr,
-      config.stellarNetwork(STELLAR_TESTNET_ID).passphrase
-    );
+    const tx = TransactionBuilder.fromXDR(xdr, config.stellarNetwork(stellarChain).passphrase);
     assert.ok(tx instanceof Transaction);
     const operation = tx.operations[0];
     assert.equal(operation.type, "invokeHostFunction");

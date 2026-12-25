@@ -1,6 +1,4 @@
-// Fragments of lifi-oif AxelarOracle (out/AxelarOracle.sol/AxelarOracle.json).
-
-/** `current` generation, lifi-oif 7dc19ce (testnet). */
+// Fragments of lifi-oif AxelarOracle (out/AxelarOracle.sol/AxelarOracle.json) at `c8454cb`.
 export const AXELAR_ORACLE_ABI = [
   {
     type: "function",
@@ -34,48 +32,6 @@ export const AXELAR_ORACLE_ABI = [
     inputs: [
       { name: "destinationChain", type: "string", internalType: "string" },
       { name: "recipientOracle", type: "string", internalType: "string" },
-      { name: "source", type: "address", internalType: "address" },
-      { name: "payloads", type: "bytes[]", internalType: "bytes[]" },
-      { name: "destinationConfig", type: "bytes32", internalType: "bytes32" },
-      { name: "deliveryMode", type: "uint8", internalType: "enum AxelarOracle.DeliveryMode" }
-    ],
-    outputs: [],
-    stateMutability: "payable"
-  }
-] as const;
-
-/** `legacy` generation, lifi-oif e226659 (mainnet). */
-export const LEGACY_AXELAR_ORACLE_ABI = [
-  {
-    type: "function",
-    name: "route",
-    inputs: [{ name: "name", type: "string", internalType: "string" }],
-    outputs: [
-      {
-        name: "r",
-        type: "tuple",
-        internalType: "struct AxelarOracle.Route",
-        components: [
-          { name: "chainId", type: "uint256", internalType: "uint256" },
-          { name: "kind", type: "uint8", internalType: "enum OracleAddress.Kind" }
-        ]
-      }
-    ],
-    stateMutability: "view"
-  },
-  {
-    type: "function",
-    name: "reverseChainIdMap",
-    inputs: [{ name: "chainId", type: "uint256" }],
-    outputs: [{ name: "", type: "bytes32" }],
-    stateMutability: "view"
-  },
-  {
-    type: "function",
-    name: "submit",
-    inputs: [
-      { name: "destinationChain", type: "string", internalType: "string" },
-      { name: "recipientOracle", type: "bytes32", internalType: "bytes32" },
       { name: "source", type: "address", internalType: "address" },
       { name: "payloads", type: "bytes[]", internalType: "bytes[]" },
       { name: "destinationConfig", type: "bytes32", internalType: "bytes32" },
